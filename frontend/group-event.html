@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Event</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-center">
+    <div class="card auth-card">
+      <h2>🎊 Group Event</h2>
+      <form id="expenseForm">
+        <div class="form-group"><label for="title">Title</label><input id="title" type="text" required /></div>
+        <div class="form-group"><label for="amount">Amount ($)</label><input id="amount" type="number" step="0.01" required /></div>
+        <div class="form-group"><label for="paidBy">Paid By</label><input id="paidBy" type="text" placeholder="Enter name (e.g., John Doe)" required /></div>
+        <div class="form-group"><label for="members">Members</label><input id="members" type="text" placeholder="Enter names separated by commas (e.g., Alice, Bob, Charlie)" required /></div>
+        <button type="submit">➕ Add Expense</button>
+      </form>
+      <div id="message" style="margin: 10px 0;"></div>
+      <h3>📋 Group Event Expenses</h3>
+      <ul id="expenseList"></ul>
+      <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+    </div>
+  </div>
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    async function loadExpenses() {
+      const response = await fetch('/api/expenses?category=group', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      const list = document.getElementById('expenseList');
+      list.innerHTML = '';
+      data.forEach(exp => {
+        const li = document.createElement('li');
+        const membersNames = exp.members.map(m => m.name).join(', ');
+        li.textContent = `${exp.title} - $${exp.amount} - Paid by ${exp.paidBy.name} - Members: ${membersNames}`;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const amount = Number(document.getElementById('amount').value);
+      const paidByName = document.getElementById('paidBy').value.trim();
+      const membersInput = document.getElementById('members').value.trim();
+      const membersNames = membersInput.split(',').map(name => name.trim()).filter(name => name);
+      if (!paidByName || membersNames.length === 0) {
+        document.getElementById('message').textContent = '❌ Please enter paid by and at least one member.';
+        return;
+      }
+      const expense = { title, amount, paidByName, membersNames, category: 'group' };
+      try {
+        const res = await fetch('/api/expenses/add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(expense),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to add expense');
+        document.getElementById('message').textContent = '✅ Expense added successfully!';
+        document.getElementById('expenseForm').reset();
+        loadExpenses();
+      } catch (err) {
+        document.getElementById('message').textContent = '❌ ' + err.message;
+      }
+    });
+
+    loadExpenses();
+  </script>
+</body>
+</html>

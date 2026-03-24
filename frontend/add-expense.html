@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Split & Tracker - Add Expense</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <div class="nav">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="#" id="logout">Logout</a>
+    </div>
+    <div class="card">
+      <h1>Add Expense</h1>
+      <form id="expenseForm">
+        <div class="form-group">
+          <label for="groupId">Group:</label>
+          <select id="groupId" required></select>
+        </div>
+        <div class="form-group">
+          <label for="amount">Amount:</label>
+          <input type="number" id="amount" step="0.01" required>
+        </div>
+        <div class="form-group">
+          <label for="category">Category:</label>
+          <select id="category" required>
+            <option value="food">Food</option>
+            <option value="travel">Travel</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="splitBetween">Split Between:</label>
+          <select id="splitBetween" multiple required></select>
+        </div>
+        <button type="submit">Add Expense</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    async function loadGroups() {
+      const response = await fetch('/api/groups/groups', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const groups = await response.json();
+      const groupSelect = document.getElementById('groupId');
+      groups.forEach(group => {
+        const option = document.createElement('option');
+        option.value = group._id;
+        option.textContent = group.name;
+        groupSelect.appendChild(option);
+      });
+      // Load members for first group
+      if (groups.length > 0) loadMembers(groups[0]._id);
+    }
+
+    async function loadMembers(groupId) {
+      const response = await fetch(`/api/groups/group/${groupId}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      const group = await response.json();
+      const splitSelect = document.getElementById('splitBetween');
+      splitSelect.innerHTML = '';
+      group.members.forEach(member => {
+        const option = document.createElement('option');
+        option.value = member._id;
+        option.textContent = member.name;
+        splitSelect.appendChild(option);
+      });
+    }
+
+    document.getElementById('groupId').addEventListener('change', (e) => {
+      loadMembers(e.target.value);
+    });
+
+    document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const groupId = document.getElementById('groupId').value;
+      const amount = document.getElementById('amount').value;
+      const category = document.getElementById('category').value;
+      const splitBetween = Array.from(document.getElementById('splitBetween').selectedOptions).map(option => option.value);
+
+      const response = await fetch('/api/expenses/add-expense', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ groupId, amount, splitBetween, category }),
+      });
+
+      if (response.ok) {
+        alert('Expense added successfully!');
+        window.location.href = 'dashboard.html';
+      } else {
+        alert('Error adding expense');
+      }
+    });
+
+    document.getElementById('logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    });
+
+    loadGroups();
+  </script>
+</body>
+</html>

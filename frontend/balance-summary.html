@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balance Summary</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-center">
+    <div class="card auth-card">
+      <h2>Balance Summary</h2>
+      <ul id="balanceList"></ul>
+      <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    async function loadBalance() {
+      const response = await fetch('/api/expenses/balances', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      const list = document.getElementById('balanceList');
+      list.innerHTML = '';
+      data.forEach(item => {
+        const li = document.createElement('li');
+        const amount = Number(item.balance).toFixed(2);
+        const status = amount > 0 ? `should receive $${amount}` : amount < 0 ? `owes $${Math.abs(amount)}` : 'is settled';
+        li.textContent = `${item.name}: ${status}`;
+        list.appendChild(li);
+      });
+    }
+
+    loadBalance();
+  </script>
+</body>
+</html>

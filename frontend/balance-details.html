@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Balance Settlements</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-center">
+    <div class="card auth-card">
+      <h2>💰 Balance Settlements</h2>
+      <p class="description">Here's how to settle up! Each line shows who should pay whom and how much.</p>
+      <div id="settlementsList"></div>
+      <div id="noSettlements" style="display: none; text-align: center; margin: 20px 0;">
+        <p>🎉 All balances are settled! No payments needed.</p>
+      </div>
+      <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    async function loadSettlements() {
+      try {
+        const response = await fetch('/api/expenses/settlements', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const settlements = await response.json();
+
+        const list = document.getElementById('settlementsList');
+        const noSettlements = document.getElementById('noSettlements');
+
+        if (settlements.length === 0) {
+          noSettlements.style.display = 'block';
+          list.innerHTML = '';
+          return;
+        }
+
+        noSettlements.style.display = 'none';
+        list.innerHTML = '<h3>📋 Payment Instructions</h3>';
+
+        settlements.forEach(settlement => {
+          const div = document.createElement('div');
+          div.className = 'settlement-item';
+          div.innerHTML = `
+            <div class="settlement-card">
+              <strong>${settlement.from}</strong> should pay
+              <strong>${settlement.to}</strong> the amount of
+              <span class="amount">$${settlement.amount.toFixed(2)}</span>
+            </div>
+          `;
+          list.appendChild(div);
+        });
+      } catch (err) {
+        document.getElementById('settlementsList').innerHTML = '<p>❌ Error loading settlements: ' + err.message + '</p>';
+      }
+    }
+
+    loadSettlements();
+  </script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Expense Split & Tracker - Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-center">
+    <div class="card auth-card">
+      <h2>Smart Expense Split & Tracker</h2>
+      <p>Welcome to your dashboard</p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <div class="card module-card" onclick="location.href='hostel-expenses.html'">🏠 Hostel Expenses</div>
+        <div class="card module-card" onclick="location.href='friends-outing.html'">🎉 Friends Outing</div>
+        <div class="card module-card" onclick="location.href='group-event.html'">🎊 Group Event</div>
+        <div class="card module-card" onclick="location.href='balance-summary.html'">📊 Balance Summary</div>
+        <div class="card module-card" onclick="location.href='balance-details.html'">💰 Settlement Details</div>
+      </div>
+      <button id="logout" class="btn">Logout</button>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) window.location.href = 'index.html';
+
+    document.getElementById('logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
